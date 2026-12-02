@@ -1,1 +1,57 @@
+[!JAVASCRIPTV8]
 
+// Load helpers
+let winformsHelper = eval(getSourceCode("WinFormsHelper", "Macro Main Helpers\\Library", "WinFormsHelper"));
+var AIHelper = eval(getSourceCode('AIHelper', 'Macro Main Helpers\\Library', 'AIHelper'));
+
+// Configure AI (mock provider)
+AIHelper.Provider = "Mock";
+AIHelper.Model    = "mock-model";
+AIHelper.ApiKey   = "Your-API-Key";
+
+// Create a WinForms dialog
+let mainForm = winformsHelper.CreateForm("AdvantageBuilder JS Demo");
+
+// Add a multiline textbox
+let txtInput = winformsHelper.AddTextBox(mainForm, "Enter text:", "AdvantageBuilder lets JavaScript build real desktop apps.");
+winformsHelper.SetToMultilineTextBox(txtInput, 80, 300);
+
+//txtInput.Text = "AdvantageBuilder lets JavaScript build real desktop apps.";
+
+// Finalise layout
+winformsHelper.FinaliseDialogForm(mainForm);
+
+// Show dialog
+if (mainForm.ShowDialog().ToString() == "OK")
+{
+    let userText = txtInput.Text;
+
+    // --- Database (SQLite) ---
+    let connString = "Data Source=C:\\Demo\\data\\Demo.sqlite;Version=3;";
+    let connType   = 6; // SQLite
+
+    let sql = "INSERT INTO Logs(message) VALUES('" + userText + "')";
+    let recordsAffected = ExecuteNonQuery(sql, connType, connString);
+
+    // --- Mock AI helper ---
+    let summary = AIHelper.Send("Summarize: " + userText);
+
+    // --- File write using .NET ---    
+    let File = clr.System.IO.File;
+    let Path = clr.System.IO.Path;
+
+    let base = Path.GetDirectoryName("C:\\Demo\\data");
+    let outFile = Path.Combine(base, "last_summary.txt");
+
+    File.WriteAllText(outFile, summary);
+
+    // Output
+    writeln("You entered: " + userText);
+    writeln(`Inserted ${recordsAffected} record(s).`);
+    writeln("AI summary: " + summary);
+}
+
+// Cleanup
+winformsHelper.CleanUpForm(mainForm);
+
+[!/JAVASCRIPTV8]
